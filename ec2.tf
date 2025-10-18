@@ -1,4 +1,3 @@
-# Get latest Amazon Linux 2 AMI
 data "aws_ami" "amazon_linux" {
   most_recent = true
   owners      = ["amazon"]
@@ -9,11 +8,12 @@ data "aws_ami" "amazon_linux" {
   }
 }
 
-# Create EC2 instances using COUNT
 resource "aws_instance" "web" {
   count         = var.instance_count
   ami           = data.aws_ami.amazon_linux.id
   instance_type = var.instance_type
+  subnet_id     = aws_subnet.public.id
+  vpc_security_group_ids = [aws_security_group.web_sg.id]
 
   user_data = <<-EOF
               #!/bin/bash
@@ -21,11 +21,10 @@ resource "aws_instance" "web" {
               yum install -y httpd
               systemctl enable httpd
               systemctl start httpd
-              echo "Hello from ${terraform.workspace}-${count.index + 1}" > /var/www/html/index.html
+              echo "Hello Terraform EC2 ${count.index + 1}" > /var/www/html/index.html
               EOF
 
   tags = {
-    Name = "${terraform.workspace}-web-${count.index + 1}"
-    Env  = terraform.workspace
+    Name = "web-${count.index + 1}"
   }
 }
